@@ -1,0 +1,902 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>RoriStore | 로리스토어 — B2B MRO & 이커머스 운영 대행</title>
+  <meta name="description" content="현장 실무 경험 기반의 글로벌 소싱, 이커머스 운영 대행, B2B/B2G MRO, 전문 인증 대행 파트너. 로리스토어와 함께 성장하세요.">
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&family=Noto+Sans+KR:wght@400;500;700;900&display=swap" rel="stylesheet">
+
+  <style>
+    :root {
+      --bg:        #080808;
+      --bg-2:      #0f0f0f;
+      --bg-card:   #141414;
+      --red:       #C41A1A;
+      --red-h:     #DC2626;
+      --red-glow:  rgba(196,26,26,0.15);
+      --text:      #F0F0F0;
+      --muted:     #7A7A7A;
+      --border:    #1E1E1E;
+      --border-2:  #2A2A2A;
+    }
+
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    html { scroll-behavior: smooth; }
+
+    body {
+      background: var(--bg);
+      color: var(--text);
+      font-family: 'Inter', 'Noto Sans KR', sans-serif;
+      line-height: 1.6;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    ::-webkit-scrollbar { width: 4px; }
+    ::-webkit-scrollbar-track { background: var(--bg); }
+    ::-webkit-scrollbar-thumb { background: var(--red); border-radius: 2px; }
+
+    /* ── Fade-up scroll animation ── */
+    .fade-up {
+      opacity: 0;
+      transform: translateY(28px);
+      transition: opacity 0.65s ease, transform 0.65s ease;
+    }
+    .fade-up.visible { opacity: 1; transform: translateY(0); }
+    .delay-1 { transition-delay: 0.1s; }
+    .delay-2 { transition-delay: 0.2s; }
+    .delay-3 { transition-delay: 0.3s; }
+
+    /* ── Navbar ── */
+    #navbar {
+      position: fixed; top: 0; left: 0; right: 0; z-index: 100;
+      transition: background 0.3s ease, box-shadow 0.3s ease;
+    }
+    #navbar.scrolled {
+      background: rgba(8,8,8,0.94);
+      backdrop-filter: blur(16px);
+      -webkit-backdrop-filter: blur(16px);
+      box-shadow: 0 1px 0 var(--border);
+    }
+    .nav-link {
+      color: var(--muted);
+      font-size: 14px;
+      font-weight: 500;
+      text-decoration: none;
+      transition: color 0.2s ease;
+    }
+    .nav-link:hover { color: var(--text); }
+
+    /* ── Buttons ── */
+    .btn-primary {
+      display: inline-flex; align-items: center; gap: 8px;
+      background: var(--red);
+      color: #fff;
+      padding: 13px 28px;
+      border-radius: 4px;
+      font-weight: 600; font-size: 14px; letter-spacing: 0.01em;
+      text-decoration: none; border: none; cursor: pointer;
+      transition: background 0.2s ease, transform 0.15s ease, box-shadow 0.2s ease;
+    }
+    .btn-primary:hover {
+      background: var(--red-h);
+      transform: translateY(-1px);
+      box-shadow: 0 8px 24px rgba(196,26,26,0.28);
+    }
+    .btn-primary:active  { transform: translateY(0); box-shadow: none; }
+    .btn-primary:focus   { outline: 2px solid var(--red-h); outline-offset: 3px; }
+    .btn-primary:disabled { opacity: 0.5; cursor: not-allowed; transform: none; }
+
+    .btn-outline {
+      display: inline-flex; align-items: center; gap: 8px;
+      background: transparent; color: var(--text);
+      padding: 13px 28px; border-radius: 4px;
+      font-weight: 600; font-size: 14px;
+      text-decoration: none; border: 1px solid #2E2E2E; cursor: pointer;
+      transition: border-color 0.2s ease, color 0.2s ease, transform 0.15s ease;
+    }
+    .btn-outline:hover   { border-color: var(--red); color: #F87171; transform: translateY(-1px); }
+    .btn-outline:active  { transform: translateY(0); }
+    .btn-outline:focus   { outline: 2px solid var(--red-h); outline-offset: 3px; }
+
+    /* ── Hero ── */
+    #hero {
+      min-height: 100vh; display: flex; align-items: center;
+      padding-top: 72px; position: relative; overflow: hidden;
+    }
+    .hero-ring {
+      position: absolute; border-radius: 50%;
+      border: 1px solid var(--red); pointer-events: none;
+    }
+    .hero-glow {
+      position: absolute;
+      background: radial-gradient(circle, rgba(196,26,26,0.07) 0%, transparent 70%);
+      pointer-events: none;
+    }
+
+    /* ── Tag pill ── */
+    .tag-pill {
+      display: inline-flex; align-items: center; gap: 8px;
+      background: rgba(196,26,26,0.07);
+      border: 1px solid rgba(196,26,26,0.22);
+      border-radius: 100px; padding: 6px 16px;
+      font-size: 12px; color: #E57373;
+      font-weight: 500; letter-spacing: 0.04em;
+    }
+    .tag-dot {
+      width: 6px; height: 6px;
+      background: var(--red); border-radius: 50%;
+    }
+
+    /* ── Section label ── */
+    .section-label {
+      display: flex; align-items: center; gap: 12px; margin-bottom: 18px;
+    }
+    .section-label-line {
+      width: 40px; height: 2px; background: var(--red); flex-shrink: 0;
+    }
+    .section-label-text {
+      font-size: 12px; font-weight: 600; letter-spacing: 0.1em;
+      text-transform: uppercase; color: var(--red);
+    }
+
+    /* ── Stats ── */
+    .stat-num {
+      font-size: clamp(2rem, 4vw, 2.8rem);
+      font-weight: 900; color: var(--red);
+      line-height: 1; letter-spacing: -0.03em;
+    }
+
+    /* ── Value cards ── */
+    .val-card {
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: 8px; padding: 24px;
+    }
+    .val-icon { font-size: 22px; margin-bottom: 12px; }
+
+    /* ── Service cards ── */
+    .svc-card {
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: 8px; padding: 36px;
+      position: relative; overflow: hidden;
+      transition: border-color 0.25s ease, transform 0.25s ease, box-shadow 0.25s ease;
+    }
+    .svc-card::before {
+      content: '';
+      position: absolute; top: 0; left: 0; right: 0; height: 2px;
+      background: var(--red);
+      transform: scaleX(0); transform-origin: left;
+      transition: transform 0.3s ease;
+    }
+    .svc-card:hover {
+      border-color: #2A2A2A;
+      transform: translateY(-4px);
+      box-shadow: 0 20px 48px rgba(0,0,0,0.5), 0 0 0 1px rgba(196,26,26,0.08);
+    }
+    .svc-card:hover::before { transform: scaleX(1); }
+
+    .svc-icon-wrap {
+      width: 50px; height: 50px;
+      background: rgba(196,26,26,0.09);
+      border-radius: 10px;
+      display: flex; align-items: center; justify-content: center;
+      margin-bottom: 22px;
+    }
+    .svc-badge {
+      font-size: 10px; color: var(--red);
+      background: rgba(196,26,26,0.07);
+      border: 1px solid rgba(196,26,26,0.2);
+      padding: 3px 10px; border-radius: 100px;
+      font-weight: 600; white-space: nowrap;
+      letter-spacing: 0.03em;
+    }
+    .svc-list li {
+      font-size: 13px; color: #666;
+      display: flex; align-items: flex-start; gap: 8px;
+      line-height: 1.5;
+    }
+    .svc-list li::before {
+      content: '—'; color: var(--red);
+      flex-shrink: 0; margin-top: 1px;
+    }
+
+    /* ── Partners ── */
+    .partner-item {
+      display: flex; align-items: center; justify-content: center;
+      padding: 22px 32px;
+      border: 1px solid var(--border); border-radius: 6px;
+      opacity: 0.35;
+      transition: opacity 0.2s ease, border-color 0.2s ease;
+      cursor: default;
+    }
+    .partner-item:hover { opacity: 1; border-color: var(--border-2); }
+    /* ✏️ 파트너 로고 추가: 아래 partners-grid 안에 .partner-item 블록을 복사해서 추가하세요 */
+
+    /* ── Form ── */
+    .form-label {
+      display: block; font-size: 12px; color: #666;
+      margin-bottom: 8px; font-weight: 500;
+    }
+    .form-input {
+      width: 100%; background: #0C0C0C;
+      border: 1px solid #222; border-radius: 6px;
+      padding: 13px 15px; color: var(--text);
+      font-size: 14px; font-family: inherit;
+      outline: none;
+      transition: border-color 0.2s ease, box-shadow 0.2s ease;
+    }
+    .form-input:focus {
+      border-color: var(--red);
+      box-shadow: 0 0 0 3px rgba(196,26,26,0.1);
+    }
+    .form-input::placeholder { color: #444; }
+
+    /* ── Contact info ── */
+    .contact-info-icon {
+      width: 44px; height: 44px; flex-shrink: 0;
+      background: rgba(196,26,26,0.08);
+      border-radius: 8px;
+      display: flex; align-items: center; justify-content: center;
+    }
+
+    /* ── Footer links ── */
+    .footer-link {
+      color: #4A4A4A; font-size: 13px; text-decoration: none;
+      transition: color 0.2s ease;
+    }
+    .footer-link:hover { color: var(--text); }
+
+    /* ── Toast ── */
+    #toast {
+      position: fixed; bottom: 28px; right: 28px;
+      background: #111; border: 1px solid var(--red);
+      border-radius: 8px; padding: 14px 22px;
+      color: var(--text); font-size: 13px; z-index: 9999;
+      transform: translateY(16px); opacity: 0;
+      transition: opacity 0.3s ease, transform 0.3s ease;
+      max-width: 300px; line-height: 1.5;
+    }
+    #toast.show { transform: translateY(0); opacity: 1; }
+
+    /* ── Mobile menu ── */
+    #mobile-menu { display: none; }
+    #mobile-menu.open { display: block; }
+
+    /* ── Scroll indicator ── */
+    @keyframes scrollPulse {
+      0%, 100% { opacity: 0.3; transform: scaleY(1); }
+      50%       { opacity: 0.7; transform: scaleY(1.3); }
+    }
+
+    /* ── Divider ── */
+    .divider {
+      height: 1px;
+      background: linear-gradient(to right, transparent, var(--border), transparent);
+    }
+
+    @media (max-width: 767px) {
+      .stat-num { font-size: 2rem; }
+    }
+  </style>
+</head>
+
+<body>
+
+<!-- ════════════════════ NAVBAR ════════════════════ -->
+<nav id="navbar" aria-label="메인 내비게이션">
+  <div style="max-width:1200px; margin:0 auto; padding:0 24px;">
+    <div style="display:flex; align-items:center; justify-content:space-between; height:72px;">
+
+      <!-- Logo -->
+      <a href="#" aria-label="RoriStore 홈으로" style="text-decoration:none; display:flex; align-items:center;">
+        <span style="font-weight:900; font-size:1.45rem; letter-spacing:-0.03em; color:var(--red);">Rori</span>
+        <span style="font-weight:900; font-size:1.45rem; letter-spacing:-0.03em; color:var(--text);">Store</span>
+      </a>
+
+      <!-- Desktop nav -->
+      <div style="display:none;" class="md:flex" id="desk-nav" style="display:flex; align-items:center; gap:36px;">
+        <a href="#services" class="nav-link">서비스</a>
+        <a href="#partners" class="nav-link">파트너스</a>
+        <a href="#contact"  class="nav-link">문의하기</a>
+        <a href="#contact"  class="btn-primary" style="padding:10px 22px; font-size:13px;">협업 문의</a>
+      </div>
+
+      <!-- Hamburger (mobile) -->
+      <button id="hamburger" onclick="toggleMenu()" aria-label="메뉴 열기"
+        style="background:none; border:none; color:var(--text); cursor:pointer; padding:8px; display:flex;">
+        <svg width="22" height="22" fill="none" viewBox="0 0 24 24">
+          <path stroke="currentColor" stroke-width="1.8" d="M4 6h16M4 12h16M4 18h16"/>
+        </svg>
+      </button>
+    </div>
+
+    <!-- Mobile menu -->
+    <div id="mobile-menu" style="border-top:1px solid var(--border); padding-bottom:20px;">
+      <div style="display:flex; flex-direction:column; gap:4px; padding-top:16px;">
+        <a href="#services" onclick="toggleMenu()" style="color:var(--muted); padding:12px 0; font-size:15px; text-decoration:none;">서비스</a>
+        <a href="#partners" onclick="toggleMenu()" style="color:var(--muted); padding:12px 0; font-size:15px; text-decoration:none;">파트너스</a>
+        <a href="#contact"  onclick="toggleMenu()" style="color:var(--muted); padding:12px 0; font-size:15px; text-decoration:none;">문의하기</a>
+        <a href="#contact"  onclick="toggleMenu()" class="btn-primary" style="margin-top:12px; justify-content:center;">협업 문의</a>
+      </div>
+    </div>
+  </div>
+</nav>
+
+<!-- ════════════════════ HERO ════════════════════ -->
+<section id="hero">
+  <!-- Background rings -->
+  <div class="hero-ring"  style="right:-12%; top:50%; transform:translateY(-50%); width:640px; height:640px; opacity:0.04;"></div>
+  <div class="hero-ring"  style="right:-6%;  top:50%; transform:translateY(-50%); width:480px; height:480px; opacity:0.06;"></div>
+  <div class="hero-ring"  style="right:0;    top:50%; transform:translateY(-50%); width:320px; height:320px; opacity:0.04;"></div>
+  <!-- Glow -->
+  <div class="hero-glow" style="left:-120px; top:25%; width:500px; height:500px;"></div>
+  <div class="hero-glow" style="right:10%;  bottom:10%; width:360px; height:360px; opacity:0.4;"></div>
+
+  <div style="max-width:1200px; margin:0 auto; padding:0 24px; width:100%; position:relative;">
+    <div class="fade-up" style="max-width:780px;">
+      <!-- Pill -->
+      <div class="tag-pill" style="margin-bottom:32px;">
+        <span class="tag-dot"></span>
+        B2B MRO &nbsp;·&nbsp; 글로벌 소싱 &nbsp;·&nbsp; 이커머스 운영 대행
+      </div>
+
+      <!-- Headline -->
+      <h1 style="font-size:clamp(2.4rem,6vw,4.2rem); font-weight:900; line-height:1.12; letter-spacing:-0.03em; margin-bottom:24px;">
+        소싱부터 판매까지,<br>
+        <span style="color:var(--red);">직접 검증한</span> 실무 전문가
+      </h1>
+
+      <!-- Sub -->
+      <p style="font-size:clamp(0.95rem,2vw,1.1rem); color:var(--muted); line-height:1.85; margin-bottom:40px; max-width:560px;">
+        로리스토어는 이론이 아닌 현장 실무 경험을 바탕으로 국내외 소싱,
+        이커머스 운영, MRO 공급, 전문 인증 대행까지 귀사의 비즈니스
+        전 과정을 책임집니다.
+      </p>
+
+      <!-- CTAs -->
+      <div style="display:flex; gap:14px; flex-wrap:wrap;">
+        <a href="#services" class="btn-primary">
+          서비스 알아보기
+          <svg width="15" height="15" fill="none" viewBox="0 0 24 24">
+            <path stroke="currentColor" stroke-width="2" d="M5 12h14M12 5l7 7-7 7"/>
+          </svg>
+        </a>
+        <a href="#contact" class="btn-outline">협업 문의하기</a>
+      </div>
+    </div>
+
+    <!-- Scroll hint -->
+    <div style="position:absolute; bottom:-60px; left:50%; transform:translateX(-50%); display:flex; flex-direction:column; align-items:center; gap:6px; opacity:0.35; pointer-events:none;">
+      <span style="font-size:10px; letter-spacing:0.14em; text-transform:uppercase; color:var(--muted);">Scroll</span>
+      <div style="width:1px; height:28px; background:linear-gradient(to bottom, var(--muted), transparent); animation:scrollPulse 2.2s ease-in-out infinite;"></div>
+    </div>
+  </div>
+</section>
+
+<!-- ════════════════════ STATS ════════════════════ -->
+<div style="background:var(--bg-2); border-top:1px solid var(--border); border-bottom:1px solid var(--border); padding:56px 0;">
+  <div style="max-width:1200px; margin:0 auto; padding:0 24px;">
+    <div style="display:grid; grid-template-columns:repeat(4,1fr); gap:32px; text-align:center;">
+      <!-- ✏️ 아래 수치는 실제 데이터로 변경하세요 -->
+      <div class="fade-up">
+        <div class="stat-num">5+</div>
+        <div style="color:var(--muted); font-size:13px; margin-top:8px;">글로벌 소싱 국가</div>
+      </div>
+      <div class="fade-up delay-1">
+        <div class="stat-num">10+</div>
+        <div style="color:var(--muted); font-size:13px; margin-top:8px;">이커머스 운영 연수</div>
+      </div>
+      <div class="fade-up delay-2">
+        <div class="stat-num">500+</div>
+        <div style="color:var(--muted); font-size:13px; margin-top:8px;">인증 대행 완료</div>
+      </div>
+      <div class="fade-up delay-3">
+        <div class="stat-num">100+</div>
+        <div style="color:var(--muted); font-size:13px; margin-top:8px;">누적 협력 파트너사</div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ════════════════════ ABOUT ════════════════════ -->
+<section id="about" style="padding:100px 0;">
+  <div style="max-width:1200px; margin:0 auto; padding:0 24px;">
+    <div style="display:grid; grid-template-columns:1fr 1fr; gap:72px; align-items:center;">
+
+      <!-- Left -->
+      <div class="fade-up">
+        <div class="section-label">
+          <div class="section-label-line"></div>
+          <span class="section-label-text">About RoriStore</span>
+        </div>
+        <h2 style="font-size:clamp(1.8rem,3.5vw,2.5rem); font-weight:800; line-height:1.22; letter-spacing:-0.025em; margin-bottom:24px;">
+          우리는 이론이 아닌<br>현장에서 답을 찾습니다
+        </h2>
+        <p style="color:var(--muted); line-height:1.9; font-size:15px; margin-bottom:20px;">
+          로리스토어의 핵심 가치는 <strong style="color:var(--text);">현장 실무 경험</strong>입니다.
+          중국·대만·홍콩·태국 현지 파트너 네트워크, 직접 매출을 일으켜본
+          이커머스 운영 노하우, 수백 건의 인증 대행 실적이 그 증거입니다.
+        </p>
+        <p style="color:var(--muted); line-height:1.9; font-size:15px;">
+          우리는 조언만 하는 컨설턴트가 아니라
+          <strong style="color:var(--text);">같은 현장에서 직접 뛴 실무자</strong>입니다.
+          귀사와 동일한 리스크를 안고 함께 성장해 온 경험이 가장 강력한 경쟁력입니다.
+        </p>
+      </div>
+
+      <!-- Right: value cards -->
+      <div class="fade-up delay-1" style="display:grid; grid-template-columns:1fr 1fr; gap:14px;">
+        <div class="val-card">
+          <div class="val-icon">⚡</div>
+          <div style="font-weight:700; font-size:14px; margin-bottom:6px;">실전 경험</div>
+          <div style="color:var(--muted); font-size:12px; line-height:1.6;">직접 매출을 일으킨 노하우</div>
+        </div>
+        <div class="val-card">
+          <div class="val-icon">🌐</div>
+          <div style="font-weight:700; font-size:14px; margin-bottom:6px;">글로벌 네트워크</div>
+          <div style="color:var(--muted); font-size:12px; line-height:1.6;">중국·대만·홍콩·태국 현지</div>
+        </div>
+        <div class="val-card">
+          <div class="val-icon">📊</div>
+          <div style="font-weight:700; font-size:14px; margin-bottom:6px;">데이터 기반</div>
+          <div style="color:var(--muted); font-size:12px; line-height:1.6;">냉정한 분석, 객관적 전략</div>
+        </div>
+        <div class="val-card">
+          <div class="val-icon">🤝</div>
+          <div style="font-weight:700; font-size:14px; margin-bottom:6px;">원스탑 솔루션</div>
+          <div style="color:var(--muted); font-size:12px; line-height:1.6;">소싱부터 인증, 판매까지</div>
+        </div>
+      </div>
+
+    </div>
+  </div>
+</section>
+
+<div style="max-width:1200px; margin:0 auto; padding:0 24px;"><div class="divider"></div></div>
+
+<!-- ════════════════════ SERVICES ════════════════════ -->
+<section id="services" style="padding:100px 0;">
+  <div style="max-width:1200px; margin:0 auto; padding:0 24px;">
+
+    <!-- Header -->
+    <div class="fade-up" style="text-align:center; margin-bottom:64px;">
+      <div class="section-label" style="justify-content:center;">
+        <div class="section-label-line"></div>
+        <span class="section-label-text">Services</span>
+        <div class="section-label-line"></div>
+      </div>
+      <h2 style="font-size:clamp(1.8rem,3.5vw,2.5rem); font-weight:800; letter-spacing:-0.025em; margin-bottom:14px;">주요 서비스</h2>
+      <p style="color:var(--muted); font-size:15px; max-width:460px; margin:0 auto; line-height:1.75;">
+        현장에서 직접 검증한 4가지 핵심 솔루션으로 귀사의 비즈니스 성장을 지원합니다.
+      </p>
+    </div>
+
+    <!-- Grid -->
+    <div style="display:grid; grid-template-columns:1fr 1fr; gap:20px;">
+
+      <!-- 1. Global Sourcing -->
+      <div class="svc-card fade-up">
+        <div class="svc-icon-wrap">
+          <svg width="22" height="22" fill="none" viewBox="0 0 24 24" style="color:var(--red);">
+            <circle cx="12" cy="12" r="10" stroke="currentColor" stroke-width="1.5"/>
+            <path stroke="currentColor" stroke-width="1.5" d="M2 12h20M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10A15.3 15.3 0 0 1 8 12 15.3 15.3 0 0 1 12 2z"/>
+          </svg>
+        </div>
+        <div style="display:flex; align-items:center; gap:10px; margin-bottom:12px; flex-wrap:wrap;">
+          <h3 style="font-size:1.1rem; font-weight:700;">국내외 소싱 및 무역 대행</h3>
+          <span class="svc-badge">Global Sourcing</span>
+        </div>
+        <p style="color:var(--muted); font-size:14px; line-height:1.85; margin-bottom:20px;">
+          중국, 대만, 홍콩, 태국의 현지 파트너 네트워크를 활용한 맞춤형 소싱 솔루션을 제공합니다.
+          B2B·B2G 고객이 원하는 모든 제품군을 신속하고 정확하게 발굴합니다.
+        </p>
+        <ul class="svc-list" style="display:flex; flex-direction:column; gap:9px; list-style:none;">
+          <li>중국·대만·홍콩·태국 현지 파트너 네트워크 보유</li>
+          <li>B2B·B2G 맞춤형 제품 발굴 및 사입 대행</li>
+          <li>통관, 물류, 검수 전 과정 토탈 관리</li>
+        </ul>
+      </div>
+
+      <!-- 2. E-commerce -->
+      <div class="svc-card fade-up delay-1">
+        <div class="svc-icon-wrap">
+          <svg width="22" height="22" fill="none" viewBox="0 0 24 24" style="color:var(--red);">
+            <path stroke="currentColor" stroke-width="1.5" d="M3 3h2l.4 2M7 13h10l4-8H5.4M7 13 5.4 5M7 13l-2.3 2.3c-.4.4-.1 1.2.5 1.2H17"/>
+            <circle cx="9" cy="19" r="1.5" stroke="currentColor" stroke-width="1.5"/>
+            <circle cx="17" cy="19" r="1.5" stroke="currentColor" stroke-width="1.5"/>
+          </svg>
+        </div>
+        <div style="display:flex; align-items:center; gap:10px; margin-bottom:12px; flex-wrap:wrap;">
+          <h3 style="font-size:1.1rem; font-weight:700;">이커머스 매니지먼트</h3>
+          <span class="svc-badge">E-commerce</span>
+        </div>
+        <p style="color:var(--muted); font-size:14px; line-height:1.85; margin-bottom:20px;">
+          네이버·쿠팡 운영 대행 및 전문 컨설팅. 이론이 아닌 직접 매출을 일으켜본 노하우로
+          소싱, 무역, 인증, 판매, 운영의 전 사이클을 책임집니다.
+        </p>
+        <ul class="svc-list" style="display:flex; flex-direction:column; gap:9px; list-style:none;">
+          <li>네이버 스마트스토어·쿠팡 운영 대행 및 컨설팅</li>
+          <li>해외 소싱 → 국내 유통 직결 원스탑 운영</li>
+          <li>데이터 기반 냉정하고 객관적인 전략 수립</li>
+        </ul>
+      </div>
+
+      <!-- 3. MRO -->
+      <div class="svc-card fade-up delay-2">
+        <div class="svc-icon-wrap">
+          <svg width="22" height="22" fill="none" viewBox="0 0 24 24" style="color:var(--red);">
+            <rect x="2" y="3" width="20" height="14" rx="2" stroke="currentColor" stroke-width="1.5"/>
+            <path stroke="currentColor" stroke-width="1.5" d="M8 21h8M12 17v4"/>
+          </svg>
+        </div>
+        <div style="display:flex; align-items:center; gap:10px; margin-bottom:12px; flex-wrap:wrap;">
+          <h3 style="font-size:1.1rem; font-weight:700;">B2B/B2G MRO 서비스</h3>
+          <span class="svc-badge">MRO</span>
+        </div>
+        <p style="color:var(--muted); font-size:14px; line-height:1.85; margin-bottom:20px;">
+          기업 및 관공서에 필요한 자재와 소모품을 효율적으로 공급합니다.
+          고객 니즈에 최적화된 유연한 구매 대행으로 조달 비용과 시간을 절감합니다.
+        </p>
+        <ul class="svc-list" style="display:flex; flex-direction:column; gap:9px; list-style:none;">
+          <li>기업·관공서 맞춤형 자재·소모품 안정 공급</li>
+          <li>조달 비용 절감을 위한 최적 구매 대행</li>
+          <li>신속한 납기 및 지속적 공급망 관리</li>
+        </ul>
+      </div>
+
+      <!-- 4. Certification -->
+      <div class="svc-card fade-up delay-3">
+        <div class="svc-icon-wrap">
+          <svg width="22" height="22" fill="none" viewBox="0 0 24 24" style="color:var(--red);">
+            <path stroke="currentColor" stroke-width="1.5" d="M9 12l2 2 4-4m5.618-4.016A11.955 11.955 0 0 1 12 2.944a11.955 11.955 0 0 1-8.618 3.04A12.02 12.02 0 0 0 3 9c0 5.591 3.824 10.29 9 11.622 5.176-1.332 9-6.03 9-11.622 0-1.042-.133-2.052-.382-3.016z"/>
+          </svg>
+        </div>
+        <div style="display:flex; align-items:center; gap:10px; margin-bottom:12px; flex-wrap:wrap;">
+          <h3 style="font-size:1.1rem; font-weight:700;">전문 인증 대행</h3>
+          <span class="svc-badge">Certification</span>
+        </div>
+        <p style="color:var(--muted); font-size:14px; line-height:1.85; margin-bottom:20px;">
+          폭넓은 인증기관 네트워크와 풍부한 실무 경험을 바탕으로
+          KC·ISO·할랄 인증 대행을 신속하고 정확하게 처리합니다.
+          복잡한 인증 절차를 전문가에게 맡기세요.
+        </p>
+        <ul class="svc-list" style="display:flex; flex-direction:column; gap:9px; list-style:none;">
+          <li>KC인증 · ISO인증 · 할랄인증 대행</li>
+          <li>국내외 폭넓은 인증기관 네트워크 보유</li>
+          <li>서류 준비부터 인증 취득까지 원스탑 처리</li>
+        </ul>
+      </div>
+
+    </div>
+  </div>
+</section>
+
+<div style="max-width:1200px; margin:0 auto; padding:0 24px;"><div class="divider"></div></div>
+
+<!-- ════════════════════ PARTNERS ════════════════════ -->
+<section id="partners" style="padding:88px 0; background:var(--bg-2);">
+  <div style="max-width:1200px; margin:0 auto; padding:0 24px;">
+
+    <div class="fade-up" style="text-align:center; margin-bottom:52px;">
+      <p style="font-size:12px; font-weight:600; letter-spacing:0.1em; text-transform:uppercase; color:var(--muted); margin-bottom:12px;">Our Partners</p>
+      <h2 style="font-size:clamp(1.6rem,3vw,2rem); font-weight:800; letter-spacing:-0.02em;">함께하는 파트너사</h2>
+    </div>
+
+    <!--
+      ✏️ 파트너 로고 추가 방법
+      ─────────────────────────────────────────────
+      방법 A) 이미지 로고:
+        <div class="partner-item">
+          <img src="./brand_logo/회사명.png" alt="회사명"
+               style="height:30px; filter:brightness(0) invert(1); object-fit:contain;">
+        </div>
+
+      방법 B) 텍스트 로고:
+        <div class="partner-item">
+          <span style="font-weight:900; font-size:1.05rem; letter-spacing:0.05em;">회사명</span>
+        </div>
+      ─────────────────────────────────────────────
+    -->
+    <div class="partners-grid fade-up delay-1"
+         style="display:grid; grid-template-columns:repeat(auto-fit, minmax(170px,1fr)); gap:14px;">
+
+      <!-- 현대 -->
+      <div class="partner-item">
+        <span style="font-weight:900; font-size:1.05rem; letter-spacing:0.07em;">HYUNDAI</span>
+      </div>
+
+      <!-- 삼성 -->
+      <div class="partner-item">
+        <span style="font-weight:700; font-size:1.05rem; letter-spacing:0.04em;">SAMSUNG</span>
+      </div>
+
+      <!-- 한화 -->
+      <div class="partner-item">
+        <span style="font-weight:800; font-size:1.05rem; letter-spacing:0.05em;">HANWHA</span>
+      </div>
+
+      <!-- LG -->
+      <div class="partner-item">
+        <span style="font-weight:900; font-size:1.25rem; letter-spacing:0.02em;">LG</span>
+      </div>
+
+    </div>
+
+    <p class="fade-up" style="color:#333; font-size:12px; text-align:center; margin-top:28px;">
+      + 더 많은 기업들과 함께하고 있습니다
+    </p>
+  </div>
+</section>
+
+<!-- ════════════════════ CONTACT ════════════════════ -->
+<section id="contact" style="padding:100px 0;">
+  <div style="max-width:1200px; margin:0 auto; padding:0 24px;">
+    <div style="display:grid; grid-template-columns:1fr 1fr; gap:72px; align-items:start;">
+
+      <!-- Left: info -->
+      <div class="fade-up">
+        <div class="section-label">
+          <div class="section-label-line"></div>
+          <span class="section-label-text">Contact</span>
+        </div>
+        <h2 style="font-size:clamp(1.8rem,3.5vw,2.6rem); font-weight:800; line-height:1.18; letter-spacing:-0.025em; margin-bottom:20px;">
+          협업을<br>시작할 준비가<br>되셨나요?
+        </h2>
+        <p style="color:var(--muted); font-size:15px; line-height:1.85; margin-bottom:40px;">
+          문의를 남겨주시면 담당자가 신속하게 연락드립니다.
+          사업 초기 단계부터 규모 확장까지 어떤 단계든 환영합니다.
+        </p>
+
+        <div style="display:flex; flex-direction:column; gap:18px;">
+          <div style="display:flex; align-items:center; gap:16px;">
+            <div class="contact-info-icon">
+              <svg width="17" height="17" fill="none" viewBox="0 0 24 24" style="color:var(--red);">
+                <path stroke="currentColor" stroke-width="1.5" d="M3 8l7.89 5.26a2 2 0 0 0 2.22 0L21 8M5 19h14a2 2 0 0 0 2-2V7a2 2 0 0 0-2-2H5a2 2 0 0 0-2 2v10a2 2 0 0 0 2 2z"/>
+              </svg>
+            </div>
+            <div>
+              <div style="font-size:11px; color:#444; margin-bottom:2px; letter-spacing:0.04em; text-transform:uppercase;">Email</div>
+              <div style="font-size:14px; font-weight:500;">roristore4@gmail.com</div>
+            </div>
+          </div>
+          <div style="display:flex; align-items:center; gap:16px;">
+            <div class="contact-info-icon">
+              <svg width="17" height="17" fill="none" viewBox="0 0 24 24" style="color:var(--red);">
+                <path stroke="currentColor" stroke-width="1.5" d="M12 2C8.13 2 5 5.13 5 9c0 5.25 7 13 7 13s7-7.75 7-13c0-3.87-3.13-7-7-7zm0 9.5c-1.38 0-2.5-1.12-2.5-2.5S10.62 6.5 12 6.5s2.5 1.12 2.5 2.5S13.38 11.5 12 11.5z"/>
+              </svg>
+            </div>
+            <div>
+              <div style="font-size:11px; color:#444; margin-bottom:2px; letter-spacing:0.04em; text-transform:uppercase;">Location</div>
+              <div style="font-size:14px; font-weight:500;">대한민국</div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Right: form -->
+      <div class="fade-up delay-1"
+           style="background:var(--bg-card); border:1px solid var(--border); border-radius:12px; padding:40px;">
+        <h3 style="font-size:1.1rem; font-weight:700; margin-bottom:28px;">문의 남기기</h3>
+
+        <form id="contact-form" onsubmit="handleSubmit(event)">
+          <div style="display:flex; flex-direction:column; gap:16px;">
+
+            <div>
+              <label class="form-label" for="c-name">이름 <span style="color:var(--red);">*</span></label>
+              <input class="form-input" type="text" id="c-name" name="name" placeholder="홍길동" required>
+            </div>
+
+            <div>
+              <label class="form-label" for="c-phone">연락처 <span style="color:var(--red);">*</span></label>
+              <input class="form-input" type="tel" id="c-phone" name="phone" placeholder="010-0000-0000" required>
+            </div>
+
+            <div>
+              <label class="form-label" for="c-email">이메일 <span style="color:var(--red);">*</span></label>
+              <input class="form-input" type="email" id="c-email" name="email" placeholder="email@example.com" required>
+            </div>
+
+            <div>
+              <label class="form-label" for="c-message">문의 내용 <span style="color:var(--red);">*</span></label>
+              <textarea class="form-input" id="c-message" name="message" rows="4"
+                placeholder="문의하실 내용을 자유롭게 작성해주세요." required
+                style="resize:vertical; min-height:110px;"></textarea>
+            </div>
+
+            <button type="submit" class="btn-primary" id="submit-btn"
+                    style="width:100%; justify-content:center; margin-top:4px;">
+              <span id="btn-text">문의 보내기</span>
+              <svg id="btn-icon" width="15" height="15" fill="none" viewBox="0 0 24 24">
+                <path stroke="currentColor" stroke-width="2" d="M5 12h14M12 5l7 7-7 7"/>
+              </svg>
+            </button>
+
+          </div>
+        </form>
+
+        <p style="font-size:11px; color:#363636; margin-top:14px; text-align:center; line-height:1.5;">
+          제출하신 내용은 안전하게 보관되며 문의 응대 목적으로만 활용됩니다.
+        </p>
+      </div>
+
+    </div>
+  </div>
+</section>
+
+<!-- ════════════════════ FOOTER ════════════════════ -->
+<footer style="background:var(--bg-2); border-top:1px solid var(--border); padding:52px 0 32px;">
+  <div style="max-width:1200px; margin:0 auto; padding:0 24px;">
+    <div style="display:grid; grid-template-columns:1.4fr 1fr 1fr; gap:40px; margin-bottom:44px;">
+
+      <div>
+        <div style="font-weight:900; font-size:1.35rem; letter-spacing:-0.03em; margin-bottom:14px;">
+          <span style="color:var(--red);">Rori</span><span style="color:var(--text);">Store</span>
+        </div>
+        <p style="color:#4A4A4A; font-size:13px; line-height:1.8;">
+          현장 실무 경험 기반의<br>
+          B2B MRO &amp; 이커머스 운영 대행 전문
+        </p>
+      </div>
+
+      <div>
+        <div style="font-size:11px; font-weight:600; color:#444; margin-bottom:16px; letter-spacing:0.1em; text-transform:uppercase;">Services</div>
+        <ul style="display:flex; flex-direction:column; gap:9px; list-style:none;">
+          <li><a href="#services" class="footer-link">글로벌 소싱 &amp; 무역 대행</a></li>
+          <li><a href="#services" class="footer-link">이커머스 매니지먼트</a></li>
+          <li><a href="#services" class="footer-link">B2B/B2G MRO</a></li>
+          <li><a href="#services" class="footer-link">전문 인증 대행</a></li>
+        </ul>
+      </div>
+
+      <div>
+        <div style="font-size:11px; font-weight:600; color:#444; margin-bottom:16px; letter-spacing:0.1em; text-transform:uppercase;">Contact</div>
+        <ul style="display:flex; flex-direction:column; gap:9px; list-style:none;">
+          <li style="color:#4A4A4A; font-size:13px;">roristore4@gmail.com</li>
+          <li style="margin-top:8px;">
+            <a href="#contact" class="btn-primary" style="padding:9px 20px; font-size:12px;">협업 문의하기</a>
+          </li>
+        </ul>
+      </div>
+
+    </div>
+
+    <div style="border-top:1px solid var(--border); padding-top:24px; display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px;">
+      <p style="color:#333; font-size:12px;">© 2025 RoriStore. All rights reserved.</p>
+      <p style="color:#282828; font-size:12px;">현장 실무 경험의 힘</p>
+    </div>
+  </div>
+</footer>
+
+<!-- Toast -->
+<div id="toast" role="status" aria-live="polite"></div>
+
+<!-- ════════════════════ SCRIPTS ════════════════════ -->
+<script>
+  /* ──────────────────────────────────────────
+     SUPABASE 설정
+     ─────────────────────────────────────────
+     Phase 3 가이드에 따라 Supabase 설정 후
+     아래 두 값을 교체하세요.
+
+     필요한 Supabase 테이블 SQL:
+     ─────────────────────────────────────────
+     CREATE TABLE contacts (
+       id         UUID DEFAULT gen_random_uuid() PRIMARY KEY,
+       name       TEXT NOT NULL,
+       phone      TEXT NOT NULL,
+       email      TEXT NOT NULL,
+       message    TEXT,
+       created_at TIMESTAMP WITH TIME ZONE DEFAULT NOW()
+     );
+     ALTER TABLE contacts ENABLE ROW LEVEL SECURITY;
+     CREATE POLICY "Anyone can insert" ON contacts
+       FOR INSERT WITH CHECK (true);
+     ─────────────────────────────────────────
+  */
+  const SUPABASE_URL = 'https://jssoslwnggqxvzcealuu.supabase.co';
+  const SUPABASE_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Impzc29zbHduZ2dxeHZ6Y2VhbHV1Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3NzY1ODc4MzUsImV4cCI6MjA5MjE2MzgzNX0.EgAq9DGmOuLDAiHQr0x0-0Rp0voCM7Q0_zijUdxIKFU';
+
+  let _supabase = null;
+  if (SUPABASE_URL !== 'YOUR_SUPABASE_URL') {
+    _supabase = supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
+  }
+
+  /* ── Navbar scroll effect ── */
+  window.addEventListener('scroll', () => {
+    document.getElementById('navbar')
+      .classList.toggle('scrolled', window.scrollY > 20);
+  }, { passive: true });
+
+  /* ── Mobile menu ── */
+  function toggleMenu() {
+    document.getElementById('mobile-menu').classList.toggle('open');
+  }
+
+  /* ── Scroll animations ── */
+  const observer = new IntersectionObserver(entries => {
+    entries.forEach(e => { if (e.isIntersecting) e.target.classList.add('visible'); });
+  }, { threshold: 0.08, rootMargin: '0px 0px -40px 0px' });
+  document.querySelectorAll('.fade-up').forEach(el => observer.observe(el));
+
+  /* ── Desktop nav visibility (Tailwind md:flex doesn't work without purge) ── */
+  function applyNavLayout() {
+    const nav = document.getElementById('desk-nav');
+    const ham = document.getElementById('hamburger');
+    if (!nav) return;
+    if (window.innerWidth >= 768) {
+      nav.style.display = 'flex';
+      nav.style.alignItems = 'center';
+      nav.style.gap = '36px';
+      ham.style.display = 'none';
+    } else {
+      nav.style.display = 'none';
+      ham.style.display = 'flex';
+    }
+  }
+  applyNavLayout();
+  window.addEventListener('resize', applyNavLayout);
+
+  /* ── Toast ── */
+  function showToast(msg, type = 'ok') {
+    const t = document.getElementById('toast');
+    t.textContent = (type === 'ok' ? '✓  ' : '⚠  ') + msg;
+    t.style.borderColor = type === 'ok' ? 'var(--red)' : '#555';
+    t.classList.add('show');
+    setTimeout(() => t.classList.remove('show'), 4500);
+  }
+
+  /* ── Form submit ── */
+  async function handleSubmit(e) {
+    e.preventDefault();
+    const btn  = document.getElementById('submit-btn');
+    const text = document.getElementById('btn-text');
+    btn.disabled = true;
+    text.textContent = '전송 중…';
+
+    const payload = {
+      name:    document.getElementById('c-name').value.trim(),
+      phone:   document.getElementById('c-phone').value.trim(),
+      email:   document.getElementById('c-email').value.trim(),
+      message: document.getElementById('c-message').value.trim(),
+    };
+
+    try {
+      if (_supabase) {
+        const { error } = await _supabase.from('contacts').insert([payload]);
+        if (error) throw error;
+        showToast('문의가 접수되었습니다. 곧 연락드리겠습니다!');
+        document.getElementById('contact-form').reset();
+      } else {
+        /* Supabase 미설정 시 mailto fallback */
+        const body = `이름: ${payload.name}\n연락처: ${payload.phone}\n이메일: ${payload.email}\n\n문의내용:\n${payload.message}`;
+        window.location.href = `mailto:roristore4@gmail.com?subject=협업 문의 - ${payload.name}&body=${encodeURIComponent(body)}`;
+        showToast('이메일 앱을 통해 문의가 전달됩니다.');
+      }
+    } catch (err) {
+      console.error(err);
+      showToast('오류가 발생했습니다. 이메일로 직접 문의해주세요.', 'err');
+    } finally {
+      btn.disabled = false;
+      text.textContent = '문의 보내기';
+    }
+  }
+</script>
+
+<!-- Responsive grid fix for small screens -->
+<style>
+  @media (max-width: 767px) {
+    #about > div > div,
+    #services > div > div:last-child,
+    #contact > div > div { grid-template-columns: 1fr !important; gap: 40px !important; }
+    .partners-grid { grid-template-columns: repeat(2, 1fr) !important; }
+  }
+</style>
+
+</body>
+</html>
